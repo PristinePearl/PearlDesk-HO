@@ -6,7 +6,7 @@
   <link rel="icon" type="image/png" href="https://pristinepearl.github.io/Home/alt-logo.png">
   <link rel="apple-touch-icon" href="https://pristinepearl.github.io/Home/alt-logo.png">
 <script>var APP_LOGO="https://pristinepearl.github.io/Home/alt-logo.png";</script>
-<title>Pearl Desk — Group Overview</title>
+<title>Pearl Desk — Head Office</title>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -1456,7 +1456,7 @@ td.pre{min-width:220px;max-width:360px}
   <div class="login-card">
     <div class="login-logo">
       <div class="login-logo-icon"><img class="app-logo-img" src="https://pristinepearl.github.io/Home/alt-logo.png" alt="Logo" onerror="this.style.display='none';this.nextElementSibling.style.display='block';this.parentNode.classList.add('logo-fail')"/><svg viewBox="0 0 24 24" style="display:none"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="2"/><path d="M9 12h6M9 16h4"/></svg></div>
-      <div><div class="login-logo-text">Pearl Desk</div><div class="login-logo-sub">Group Overview</div></div>
+      <div><div class="login-logo-text">Pearl Desk</div><div class="login-logo-sub">Head Office</div></div>
     </div>
     <form id="login-form">
       <div class="login-title">Welcome back</div>
@@ -1505,6 +1505,8 @@ td.pre{min-width:220px;max-width:360px}
       <div class="nav-item" data-v="notes" tabindex="0"><span class="nav-icon">✎</span><span class="nav-item-label">Notes &amp; Reviews</span></div><div class="nav-item" data-v="charts" tabindex="0"><span class="nav-icon">◔</span><span class="nav-item-label">Charts &amp; Trends</span></div><div class="nav-item" data-v="pms" tabindex="0"><span class="nav-icon">▤</span><span class="nav-item-label">PMS &amp; Scores</span></div>
       <div class="nav-item" data-v="trend" tabindex="0"><span class="nav-icon">★</span><span class="nav-item-label">Month-wise Reports</span></div>
       <hr class="nav-divider">
+      <div class="nav-grp full-only" hidden>Full Access</div>
+      <div class="nav-item full-only" data-v="data" tabindex="0" hidden><span class="nav-icon">▦</span><span class="nav-item-label">All Tasks &amp; Data</span></div>
       <div class="nav-grp">Departments</div>
       <div id="dept-nav"></div>
     </div>
@@ -1552,7 +1554,7 @@ const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','De
 const $=id=>document.getElementById(id);
 const esc=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const store={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}},del(k){try{sessionStorage.removeItem(k)}catch(e){}}};
-const state={token:store.get('ov_token')||'',data:null,rec:{notes:[],reviews:[]},recErr:'',back:'',view:'dash',sort:{},trendMetric:'final'};
+const state={token:store.get('ov_token')||'',data:null,rec:{notes:[],reviews:[]},recErr:'',back:'',raw:{},gen:0,set:'tasks',status:'',pg:0,view:'dash',sort:{},trendMetric:'final'};
 
 /* ── helpers ── */
 const isNum=v=>v!==null&&v!==''&&v!==undefined&&!isNaN(v);
@@ -1586,7 +1588,7 @@ $('login-form').onsubmit=async e=>{
   $('login-btn').disabled=false;$('login-btn').firstChild.innerHTML='Sign In <span>→</span>';
 };
 function signOut(msg){
-  state.token='';state.data=null;state.rec={notes:[],reviews:[]};store.del('ov_token');closeModal();
+  state.token='';state.data=null;state.raw={};state.gen++;state.view='dash';state.rec={notes:[],reviews:[]};store.del('ov_token');closeModal();
   $('app').hidden=true;loading(false);$('login-screen').classList.remove('hidden');showLoginError(msg||'');
 }
 $('logout').onclick=()=>signOut();
@@ -1602,6 +1604,7 @@ async function load(force){
   $('stamp').textContent='Syncing…';$('refresh').classList.add('syncing');$('gs-dot').classList.remove('red');
   try{
     state.data=await api({action:'getOverview',token:state.token,force:force});
+    state.raw={};state.gen++;
     $('topbar-username').textContent=state.data.user;$('avatar').textContent=String(state.data.user||'?').charAt(0).toUpperCase();
     $('stamp').textContent='Updated '+new Date(state.data.generatedAt).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
     try{state.rec=await api({action:'getRecords',token:state.token});state.recErr='';}
@@ -1730,8 +1733,11 @@ const card=(title,head,body,foot,under)=>`<div class="section"><div class="secti
 const emptyRow=n=>`<tr><td colspan="${n}" class="empty-state">No staff match these filters</td></tr>`;
 
 /* ── views ── */
-const TITLES={dash:['Performance Dashboard','All departments'],tasks:['Task Status','Staff-wise completed, pending and missed'],pms:['PMS & Scores','KPI 60% + Competencies 40%'],trend:['Month-wise Reports','Department and staff trend'],charts:['Charts & Trends','Department comparison and month-wise movement'],notes:['Notes & Management Reviews','Monthly reviews, notes and follow-ups']};
+const TITLES={dash:['Performance Dashboard','All departments'],tasks:['Task Status','Staff-wise completed, pending and missed'],pms:['PMS & Scores','KPI 60% + Competencies 40%'],trend:['Month-wise Reports','Department and staff trend'],charts:['Charts & Trends','Department comparison and month-wise movement'],notes:['Notes & Management Reviews','Monthly reviews, notes and follow-ups'],data:['All Tasks & Data','Every task and record, as entered in each department']};
 function renderChrome(){
+  const full=!!(state.data&&state.data.full);
+  document.querySelectorAll('.full-only').forEach(n=>n.hidden=!full);
+  if(state.data&&!full&&state.view==='data')state.view='dash';
   $('page-title').textContent=TITLES[state.view][0];
   $('page-sub').textContent=TITLES[state.view][1];
   document.querySelectorAll('.nav-item[data-v]').forEach(n=>n.classList.toggle('active',n.dataset.v===state.view));
@@ -1745,7 +1751,7 @@ function render(){
   $('print-head').textContent='Pristine Pearl Pharma · '+TITLES[state.view][0]+' · '+P.label;
   if(!P.months.length){$('view').innerHTML='<div class="section empty-state"><p>No data for this period. Choose a valid range.</p></div>';return;}
   const rows=staffRows();
-  $('view').innerHTML=({dash:vDash,pms:vPms,tasks:vTasks,trend:vTrend,charts:vCharts,notes:vNotes})[state.view](rows,P);
+  $('view').innerHTML=({dash:vDash,pms:vPms,tasks:vTasks,trend:vTrend,charts:vCharts,notes:vNotes,data:vData})[state.view](rows,P);
 }
 function statCards(g){
   const c=(label,val,col,note,go)=>`<div class="stat-card ${col}${go?' stat-card-clickable':''}"${go?` data-go="${go}" tabindex="0"`:''}><div class="stat-label">${label}</div><div class="stat-value ${col}">${val}</div><div class="stat-delta">${note}</div>${go?'<div class="stat-hint">→ View details</div>':''}</div>`;
@@ -1801,6 +1807,112 @@ function vTrend(rows,P){
     +card(`Department · ${METRICS[k]}`,head,dBody)+card(`Staff · ${METRICS[k]}`,head,sBody);
 }
 
+/* ── all tasks & data (full-view users only) ── */
+const PAGE_SIZE=100;
+const SET_NAMES={tasks:'Tasks',staff:'Staff',leaves:'Leaves',holidays:'Holidays',competencies:'Competencies',settings:'Settings'};
+const DATE_FIELD={tasks:'TARGET_DATE',leaves:'FROM_DATE',holidays:'DATE',competencies:'PERIOD'};
+const FIRST_COLS=['EMP_ID','OV_NAME','OV_TEAM','OV_STATUS','OV_KPI','TASK_TYPE','ASSIGNED_DATE','TARGET_DATE','ACTION_DATE','COMPLETED_DATE','APPROVAL'];
+const STATUS_CLASS={Completed:'completed',Pending:'pending',Missed:'missed',Awaiting:'await',Excused:'excused'};
+const setName=k=>SET_NAMES[k]||k.replace(/[_-]+/g,' ').replace(/^./,c=>c.toUpperCase());
+const colName=c=>({OV_DEPT:'Department',OV_NAME:'Name',OV_TEAM:'Team',OV_STATUS:'Status',OV_KPI:'KPI'}[c]||c.replace(/_/g,' '));
+const shownDepts=()=>{const dk=$('dept').value;return state.data.depts.filter(d=>!dk||d.key===dk);};
+function loadRaw(dk){
+  if(state.raw[dk])return;
+  const gen=state.gen;state.raw[dk]={loading:true};
+  const done=v=>{
+    if(gen!==state.gen)return;
+    state.raw[dk]=v;
+    if(state.back&&!form){if(state.back.split('|')[0]===dk)openStaff(state.back);}
+    if(state.view==='data')render();
+  };
+  api({action:'getDeptData',token:state.token,dept:dk}).then(r=>done({sets:r.sets}),e=>{
+    if(e.auth)return signOut('Session expired. Sign in again.');
+    done({error:e.message==='Unknown action'?'Paste the new Code.gs and deploy a new version.':e.message});
+  });
+}
+// rows of one data set after the page filters
+function rawRows(set,P){
+  const tm=$('team').value,q=$('q').value.trim().toLowerCase(),res=$('resigned').checked,all=$('pt').value==='all',out=[];
+  shownDepts().forEach(d=>{
+    const r=state.raw[d.key];if(!r||!r.sets)return;
+    (r.sets[set]||[]).forEach(x=>{
+      const e=x.EMP_ID!==undefined&&d.employees.find(z=>z.id===String(x.EMP_ID).trim());
+      if(e&&e.resigned&&!res)return;
+      if(tm&&(!e||e.team!==tm))return;
+      const df=DATE_FIELD[set];
+      if(df&&!all&&x[df]){
+        const from=String(x[df]).slice(0,7),to=set==='leaves'&&x.TO_DATE?String(x.TO_DATE).slice(0,7):from;
+        if(!P.months.some(m=>m>=from&&m<=to))return;
+      }
+      if(set==='tasks'&&state.status&&x.OV_STATUS!==state.status)return;
+      const row=Object.assign({OV_DEPT:d.name},e?{OV_NAME:e.name,OV_TEAM:e.team}:{},x);
+      if(q&&!Object.values(row).join(' ').toLowerCase().includes(q))return;
+      out.push(row);
+    });
+  });
+  const df=DATE_FIELD[set];
+  if(df)out.sort((a,b)=>String(b[df]||'').localeCompare(String(a[df]||'')));
+  return out;
+}
+function rawCols(rows){
+  const all=new Set();rows.forEach(r=>Object.keys(r).forEach(k=>all.add(k)));
+  const first=['OV_DEPT',...FIRST_COLS].filter(c=>all.has(c));
+  return[...first,...[...all].filter(c=>!first.includes(c))];
+}
+const rawCell=(c,v)=>v===''||v===undefined||v===null?'<span class="muted">—</span>'
+  :c==='OV_STATUS'&&STATUS_CLASS[v]?`<span class="badge-status badge-${STATUS_CLASS[v]}">${esc(v)}</span>`
+  :esc(String(v).length>160?String(v).slice(0,160)+'…':v);
+let shown=[];
+function rawTable(rows,cols){
+  shown=rows;
+  return`<div class="table-wrap"><table class="ov"><thead><tr>${cols.map(c=>`<th>${esc(colName(c))}</th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr class="row-clickable" data-raw="${i}" tabindex="0">${cols.map(c=>`<td style="max-width:320px;word-break:break-word">${rawCell(c,r[c])}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${cols.length||1}" class="empty-state">No records for these filters</td></tr>`}</tbody></table></div>`;
+}
+function vData(rows,P){
+  const depts=shownDepts();
+  depts.forEach(d=>{if(d.ok)loadRaw(d.key);});
+  const waiting=depts.filter(d=>state.raw[d.key]&&state.raw[d.key].loading);
+  const failed=depts.filter(d=>!d.ok||(state.raw[d.key]&&state.raw[d.key].error));
+  const names=new Set(['tasks']);depts.forEach(d=>{const r=state.raw[d.key];if(r&&r.sets)Object.keys(r.sets).forEach(k=>names.add(k));});
+  if(!names.has(state.set))state.set='tasks';
+  const list=rawRows(state.set,P),cols=rawCols(list);
+  const pages=Math.max(1,Math.ceil(list.length/PAGE_SIZE));state.pg=Math.min(Math.max(0,state.pg),pages-1);
+  const tabs=`<div class="inner-tabs no-print">${[...names].map(k=>`<div class="inner-tab${k===state.set?' active':''}" data-set="${esc(k)}" tabindex="0">${esc(setName(k))}</div>`).join('')}</div>`;
+  const status=state.set==='tasks'?`<select id="rawstatus" class="no-print" aria-label="Status"><option value="">All statuses</option>${['Completed','Pending','Awaiting','Missed','Excused','Scheduled'].map(s=>`<option${s===state.status?' selected':''}>${s}</option>`).join('')}</select>`:'';
+  const pager=pages>1?`<div class="rec-bar no-print" style="margin:12px 0 0;align-items:center"><button class="btn btn-ghost btn-sm" data-pg="-1"${state.pg?'':' disabled'}>‹ Previous</button><span class="muted">Page ${state.pg+1} of ${pages}</span><button class="btn btn-ghost btn-sm" data-pg="1"${state.pg<pages-1?'':' disabled'}>Next ›</button></div>`:'';
+  return(waiting.length?`<div class="alert alert-info no-print">Loading ${waiting.map(d=>esc(d.name)).join(', ')}…</div>`:'')
+    +(failed.length?`<div class="alert alert-warn"><div>${failed.map(d=>esc(d.name)+' — '+esc(d.ok?state.raw[d.key].error:d.error)).join('<br>')}<br>Press Sync to try again.</div></div>`:'')
+    +tabs+`<div class="section"><div class="section-title">${esc(setName(state.set))} · ${esc(DATE_FIELD[state.set]?P.label:'All records')} <span class="badge">${list.length}</span>${status}<span class="title-actions no-print"><button class="btn btn-ghost btn-sm" data-act="rawXlsx">⬇ Excel (all rows)</button><button class="btn btn-primary btn-sm" data-act="print">🖨 Print page</button></span></div>${rawTable(list.slice(state.pg*PAGE_SIZE,(state.pg+1)*PAGE_SIZE),cols)}${pager}</div>`;
+}
+function openRaw(r){
+  const back=state.back;
+  $('modal-root').innerHTML=`<div class="modal-overlay open"><div class="modal" style="width:min(720px,96vw)" role="dialog" aria-modal="true" aria-label="Record details"><div class="modal-title">Record details</div>
+    <table class="ov"><tbody>${rawCols([r]).map(c=>`<tr><td class="l muted">${esc(colName(c))}</td><td class="l pre">${esc(r[c]===''?'—':r[c])}</td></tr>`).join('')}</tbody></table>
+    <div class="rec-bar" style="margin:16px 0 0"><button class="btn btn-ghost" data-act="rawClose">Close</button></div></div></div>`;
+  state.back='';state.rawBack=back;document.body.classList.add('modal-open');
+}
+function closeRaw(){const back=state.rawBack;state.rawBack='';closeModal();if(back)openStaff(back);}
+// task list inside the staff report
+function staffTasks(r,P){
+  if(!state.data.full)return'';
+  const c=state.raw[r.dk];
+  if(!c)loadRaw(r.dk);
+  const head='<div class="stat-modal-section">Task details</div>';
+  if(!c||c.loading)return head+'<div class="muted">Loading tasks…</div>';
+  if(c.error)return head+`<div class="alert alert-warn">${esc(c.error)}</div>`;
+  const all=$('pt').value==='all';
+  const list=(c.sets.tasks||[]).filter(t=>String(t.EMP_ID).trim()===r.e.id&&(all||P.months.includes(String(t.TARGET_DATE||'').slice(0,7))))
+    .sort((a,b)=>String(b.TARGET_DATE).localeCompare(String(a.TARGET_DATE)));
+  return head+rawTable(list,rawCols(list).filter(k=>k!=='EMP_ID'));
+}
+async function exportRaw(){
+  const list=rawRows(state.set,period()),cols=rawCols(list);
+  if(!list.length)return alert('No records to export.');
+  try{await loadXlsx();}catch(e){return alert(e.message);}
+  const wb=XLSX.utils.book_new();
+  addSheet(wb,setName(state.set).replace(/[\[\]\\\/?*:]/g,' ').slice(0,31),[cols.map(colName),...list.map(r=>cols.map(c=>{const v=r[c]===undefined?'':r[c];return typeof v==='string'?v.slice(0,32000):v;}))],true);
+  XLSX.writeFile(wb,fileName(state.set));
+}
+
 /* ── staff detail ── */
 function openStaff(uid){
   const r=staffRows().find(x=>x.uid===uid);if(!r)return;
@@ -1821,12 +1933,13 @@ function openStaff(uid){
     <table class="ov"><tbody>${COMPS.map((c,i)=>`<tr><td class="l">${c[0]}</td><td class="num" style="width:60px">${show(a.per[i])}</td><td style="width:45%"><div class="bar"><i style="width:${Math.max(0,Math.min(100,a.per[i]||0))}%;background:var(--accent)"></i></div></td></tr>`).join('')}</tbody></table>
     <div class="stat-modal-section">Month-wise</div>
     <div class="table-wrap"><table class="ov"><thead><tr><th class="l">Month</th><th>Tasks</th><th>Done</th><th>Pend.</th><th>Await.</th><th>Missed</th><th>Exc.</th>${COMPS.map(c=>`<th title="${c[0]}">${c[1]}</th>`).join('')}<th>Comp.</th><th>KPI</th><th>Final</th></tr></thead><tbody>${rows}</tbody></table></div>
+    ${staffTasks(r,P)}
     ${staffRecords(r,P)}
     <div style="display:flex;gap:30px;margin-top:50px">${['Employee Signature','Reporting Manager','Management'].map(s=>`<div style="flex:1;border-top:1px solid #111827;padding-top:5px;text-align:center;font-size:11px">${s}</div>`).join('')}</div>
   </div></div>`;
   state.back=uid;document.body.classList.add('modal-open');
 }
-function closeModal(){state.back='';$('modal-root').innerHTML='';document.body.classList.remove('modal-open');}
+function closeModal(){state.back='';state.rawBack='';$('modal-root').innerHTML='';document.body.classList.remove('modal-open');}
 
 /* ── charts (inline SVG, no chart library) ── */
 const SERIES=[['kpi','KPI','#3b5bdb'],['comp','Competency','#e8840a'],['final','Final','#0f9b6e']];
@@ -2076,7 +2189,7 @@ async function exportReport(){
   const wb=XLSX.utils.book_new(),n=v=>isNum(v)?v:'';
   const bad=state.data.depts.filter(d=>!d.ok).map(d=>d.name).join(', ');
   const dk=$('dept').value,ratingText=a=>isNum(a.final)?bandOf(a.final)[1]:(a.comp===null?'Pending Manager Ratings':'No KPI data');
-  addSheet(wb,'Info',[['Pearl Desk Group Overview',''],['Period',P.label],['Department',dk?$('dept').selectedOptions[0].text:'All'],['Team',$('team').value||'All'],['Search',$('q').value||''],['Resigned staff',$('resigned').checked?'Included':'Excluded'],['Data as of',new Date(state.data.generatedAt).toLocaleString('en-IN')],['Departments not loaded',bad||'None'],['Final score','KPI x 60% + Competency x 40%']]);
+  addSheet(wb,'Info',[['Pearl Desk Head Office',''],['Period',P.label],['Department',dk?$('dept').selectedOptions[0].text:'All'],['Team',$('team').value||'All'],['Search',$('q').value||''],['Resigned staff',$('resigned').checked?'Included':'Excluded'],['Data as of',new Date(state.data.generatedAt).toLocaleString('en-IN')],['Departments not loaded',bad||'None'],['Final score','KPI x 60% + Competency x 40%']]);
   const g=x=>[x.staff,x.t,x.d,x.p,x.a,x.m,x.x,n(x.pct),n(x.kpi),n(x.comp),n(x.final)];
   addSheet(wb,'Departments',[['Department','Staff','Tasks','Completed','Pending','Awaiting','Missed','Excused','Done %','KPI','Competency','Final'],...state.data.depts.filter(d=>d.ok&&(!dk||d.key===dk)).map(d=>[d.name,...g(group(rows.filter(r=>r.dk===d.key)))])],true);
   const id=r=>[r.dept,r.e.id,r.name,r.e.desig,r.team,r.e.resigned?'Resigned':'Active'];
@@ -2112,9 +2225,14 @@ document.addEventListener('click',ev=>{
   const t=ev.target,x=s=>t.closest(s);
   if(x('#hamburger'))return toggleSidebar();
   if(t.id==='sidebar-overlay')return toggleSidebar(false);
-  if(x('[data-v]'))return setView(x('[data-v]').dataset.v);
+  if(x('[data-v]')){state.pg=0;return setView(x('[data-v]').dataset.v);}
   if(x('[data-dk]')){$('dept').value=x('[data-dk]').dataset.dk;fillTeams();toggleSidebar(false);return render();}
   $('page').classList.add('still');              // no entry animation on in-page re-renders
+  if(x('[data-set]')){state.set=x('[data-set]').dataset.set;state.pg=0;return render();}
+  if(x('[data-pg]')){state.pg+=Number(x('[data-pg]').dataset.pg);return render();}
+  if(x('[data-raw]'))return openRaw(shown[x('[data-raw]').dataset.raw]);
+  if(x('[data-act=rawClose]'))return closeRaw();
+  if(x('[data-act=rawXlsx]'))return exportRaw();
   if(x('[data-act=save]'))return saveForm();
   if(x('[data-act=cancel]'))return leaveForm();
   if(x('[data-act=del]'))return confirm('Delete this '+form.type+'?')&&sendForm({action:'deleteRecord',type:form.type,id:form.rec.id});
@@ -2150,12 +2268,14 @@ function toggleSidebar(on){
 }
 document.addEventListener('keydown',ev=>{
   if(ev.key==='Escape'&&!document.querySelector('[data-form]'))closeModal();
-  if(ev.key==='Enter'&&ev.target.matches('tr.row-clickable,.nav-item,.stat-card-clickable,.rec'))ev.target.click();
+  if(ev.key==='Enter'&&ev.target.matches('tr.row-clickable,.nav-item,.stat-card-clickable,.rec,.inner-tab'))ev.target.click();
 });
 document.addEventListener('change',ev=>{
   $('page').classList.add('still');
   const id=ev.target.id;
   if(id.indexOf('f_')===0){if(id==='f_dept')fillStaff('');else if(id==='f_empId'||id==='f_period')showScores();return;}
+  state.pg=0;
+  if(id==='rawstatus'){state.status=ev.target.value;return render();}
   if(id==='metric'){state.trendMetric=ev.target.value;return render();}
   if(id==='basis')fillYears();
   if(id==='dept'&&state.data)fillTeams();
@@ -2163,7 +2283,7 @@ document.addEventListener('change',ev=>{
   if(['pt','month','basis','year','sub','from','to','dept','team','resigned'].includes(id))render();
 });
 $('pass-eye').onclick=()=>{const i=$('p'),show=i.type==='password';i.type=show?'text':'password';$('eye-on').style.display=show?'none':'';$('eye-off').style.display=show?'':'none';};
-$('q').oninput=()=>{$('page').classList.add('still');render();};
+$('q').oninput=()=>{state.pg=0;$('page').classList.add('still');render();};
 function updateClock(){const n=new Date();$('clock').textContent=n.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})+' · '+n.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});}
 setInterval(updateClock,1000);updateClock();
 
